@@ -47,8 +47,8 @@ namespace RightClickClose
                 forward = Shortcuts.Match(Shortcuts.ItemForward, out gesture);
                 if (!forward && !Shortcuts.Match(Shortcuts.ItemBack, out gesture)) return item != null;
             }
-            // Purchase only the hovered stack, even when it belongs to a multi-selection.
-            if (!pin && !forward && TryPurchase(item))
+            // Trade only the hovered stack, even when it belongs to a multi-selection.
+            if (!pin && (forward ? TrySell(item) : TryPurchase(item)))
             {
                 gesture.Consume();
                 return true;
@@ -115,6 +115,24 @@ namespace RightClickClose
             if (item.GetNegociatedValue() > player.playerCash) return true;
             TutorialUIManager.Instance.BuyDealed();
             ui.BuyMultipleItem(new List<GameItem> { item });
+            return true;
+        }
+
+        internal static bool TrySell(GameItemElement item)
+        {
+            var client = PlayerStore.Instance?.currentClientInstance?.GetClientBlueprint();
+            var ui = NegociationUIManager.Instance;
+            if (item == null || client == null || ui == null || ItemRoutes.Merchant != null || ItemRoutes.IsOutside ||
+                item.parentInventory != EmporiumEntry.Instance.backInvinvElement || !GeneralHelper.IsItemOwned(item) ||
+                item.IsTag(GameCharacterItem.TAG_NOT_PURCHASED) ||
+                (client.clientIntent != StoreClient.ClientIntent.BUY && client.clientIntent != StoreClient.ClientIntent.SELLNBUY))
+                return false;
+            if (!IsLive(item) || NegociationUIManager.IsTradeLocked() || client.isBusinessComplete || ItemPinHelper.IsPinned(item))
+                return true;
+            ui.UpdateUI(item);
+            ui.OpenUI();
+            TutorialUIManager.Instance.BuyDealed();
+            ui.SellMultiple(new List<GameItem> { item });
             return true;
         }
 

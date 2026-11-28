@@ -45,6 +45,12 @@ namespace RightClickClose
                     var type = mod.Assembly.GetType("EasierItemDragging.Swap", true);
                     Patch(RequireMethod(AccessTools.DeclaredMethod(type, "MayRemove", new[] { typeof(GameItem) }), typeof(bool)), nameof(RespectPinnedSwap), false);
                 }
+                else if (mod.Manifest.ID == "chiqingsan.BetterPerformance")
+                {
+                    var type = mod.Assembly.GetType("BetterPerformance.HoverPeek", true);
+                    Patch(RequireMethod(AccessTools.DeclaredMethod(type, "Tick", Type.EmptyTypes), typeof(void)), nameof(PreviewHotkey), true);
+                    Patch(RequireMethod(AccessTools.DeclaredMethod(type, "BlockTooltipPrefix", Type.EmptyTypes), typeof(bool)), nameof(PreviewTooltip), false);
+                }
                 else if (mod.Manifest.ID == "kale.quicktrade")
                 {
                     var type = mod.Assembly.GetType("QuickTrade.QuickTradeMod", true);
@@ -104,6 +110,20 @@ namespace RightClickClose
             }
             // Filter before budget/variety planning, keeping counts consistent with the remaining stock.
             if (changed) updateStockCounts.Invoke(null, new[] { __result });
+        }
+
+        private static bool PreviewHotkey()
+        {
+            if (!Mod.Enabled) return true;
+            RightClick.Poll();
+            return !RightClick.MiddleConsumed;
+        }
+
+        private static void PreviewTooltip(ref bool __result)
+        {
+            if (!Mod.Enabled) return;
+            RightClick.Poll();
+            if (RightClick.MiddleConsumed) __result = true;
         }
 
         private static bool RestockHotkey(object __instance)

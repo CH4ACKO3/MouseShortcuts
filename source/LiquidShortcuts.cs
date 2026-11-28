@@ -43,9 +43,10 @@ namespace RightClickClose
             if (checking || !Mod.Enabled || source == null || target == null || source == target ||
                 Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) ||
                 (!source.IsTag("LIQUID_CONTAINER_TAG") && !source.IsGameItemType("MACHINE")) ||
-                (!target.IsTag("LIQUID_CONTAINER_TAG") && !target.IsGameItemType("MACHINE")) ||
+                (!target.IsTag("LIQUID_CONTAINER_TAG") && !target.IsGameItemType("MACHINE") && !WaterHelper.IsFaucet(target)) ||
                 !Live(source) || !Live(target) || source.forceDisableUse ||
-                !GeneralHelper.IsItemEffectivelyOwned(source) || !GeneralHelper.IsItemEffectivelyOwned(target) ||
+                !GeneralHelper.IsItemEffectivelyOwned(source) ||
+                (!WaterHelper.IsFaucet(target) && !GeneralHelper.IsItemEffectivelyOwned(target)) ||
                 GeneralHelper.IsDisplayOnly(source) || GeneralHelper.IsDisplayOnly(target) ||
                 NegociationUIManager.IsTradeLocked() || MachineStorageCoordinator.IsBusy || HopperHelper.IsBusy ||
                 ItemMultiSelectHandler.current?.IsGroupDragging == true ||
@@ -54,6 +55,14 @@ namespace RightClickClose
             try
             {
                 from = Container(source);
+                if (WaterHelper.IsFaucet(target))
+                {
+                    to = target;
+                    // Use the installed container's native faucet action, including other mods' water processing.
+                    return from != null && from != source && Live(from) && WaterHelper.CanUseWaterContainer(from) &&
+                        WaterHelper.GetFreeCapacity(from) > 0 && !(source.MayTarget(target) && source.CanTarget(target)) &&
+                        from.MayTarget(target) && from.CanTarget(target);
+                }
                 to = Container(target);
                 if (from == null || to == null || from == to || !WaterHelper.CanUseWaterContainer(from) ||
                     !WaterHelper.CanUseWaterContainer(to)) return false;
@@ -65,8 +74,12 @@ namespace RightClickClose
                     cartridge.IsTag("WATER_FILTER") && DurabilityHelper.GetRealDurability(cartridge) > 0 &&
                     !WaterHelper.IsEmpty(to) && !to.IsTag("WINE_CONTAINER_TAG");
                 if (filter) return from.MayTarget(to) && from.CanTarget(to) && !FilterBatch.Busy;
-                if (source == from && target == to) return false;
-                if (source.MayTarget(target) && source.CanTarget(target)) return false;
+                if (source == from && target == to)
+                {
+                    // Filled containers still pour normally; droppers already draw through their native action.
+                    if (!WaterHelper.IsEmpty(from) || from.IsTag("LIQUID_CONTAINER_DROPPER_TAG")) return false;
+                }
+                else if (source.MayTarget(target) && source.CanTarget(target)) return false;
                 if (WaterHelper.IsEmpty(from)) (from, to) = (to, from);
                 return !WaterHelper.IsEmpty(from) && WaterHelper.GetFreeCapacity(to) > 0 &&
                     from.MayTarget(to) && from.CanTarget(to);
