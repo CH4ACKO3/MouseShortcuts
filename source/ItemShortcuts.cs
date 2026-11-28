@@ -47,6 +47,12 @@ namespace RightClickClose
                 forward = Shortcuts.Match(Shortcuts.ItemForward, out gesture);
                 if (!forward && !Shortcuts.Match(Shortcuts.ItemBack, out gesture)) return item != null;
             }
+            // Purchase only the hovered stack, even when it belongs to a multi-selection.
+            if (!pin && !forward && TryPurchase(item))
+            {
+                gesture.Consume();
+                return true;
+            }
             var selection = ItemMultiSelectHandler.current;
             var targets = GetTargets(selection, item, inventory);
             if (targets.Count == 0) return item != null;
@@ -90,6 +96,27 @@ namespace RightClickClose
         private static bool IsLive(GameItemElement item)
             => item != null && !item.IsDestroyed() && item.parentInventory != null &&
                item.handler != null && item.handler.gameObject.activeInHierarchy && !GeneralHelper.IsDisplayOnly(item);
+
+        internal static bool TryPurchase(GameItemElement item)
+        {
+            var player = PlayerStore.Instance;
+            var client = player?.currentClientInstance?.GetClientBlueprint();
+            var ui = NegociationUIManager.Instance;
+            if (item == null || client == null || ui == null || ItemRoutes.Merchant != null ||
+                item.parentInventory != EmporiumEntry.Instance.backInvinvElement || GeneralHelper.IsItemOwned(item) ||
+                item.IsTag(GameCharacterItem.TAG_NOT_PURCHASED) ||
+                ItemRoutes.Resolve(item, false, out _) != EmporiumEntry.Instance.backInvinvElement ||
+                (client.clientIntent != StoreClient.ClientIntent.SELL && client.clientIntent != StoreClient.ClientIntent.SELLNBUY))
+                return false;
+            if (!IsLive(item) || NegociationUIManager.IsTradeLocked() || client.isBusinessComplete ||
+                client.isRegularSellDisable || ItemPinHelper.IsPinned(item)) return true;
+            ui.UpdateUI(item);
+            ui.OpenUI();
+            if (item.GetNegociatedValue() > player.playerCash) return true;
+            TutorialUIManager.Instance.BuyDealed();
+            ui.BuyMultipleItem(new List<GameItem> { item });
+            return true;
+        }
 
         private static List<GameItemElement> GetTargets(ItemMultiSelectHandler selection, GameItemElement item, GameInventory inventory)
         {
