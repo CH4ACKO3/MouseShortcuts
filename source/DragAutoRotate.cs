@@ -10,11 +10,11 @@ namespace RightClickClose
     internal static class DragAutoRotate
     {
         private static readonly Action<ItemMouseDragHandler, Vector3> Drag =
-            AccessTools.MethodDelegate<Action<ItemMouseDragHandler, Vector3>>(AccessTools.Method(typeof(ItemMouseDragHandler), "Drag"));
-        private static readonly AccessTools.FieldRef<ItemMouseDragHandler, KeyCode> ReleaseKey =
-            AccessTools.FieldRefAccess<ItemMouseDragHandler, KeyCode>("lastMouseClickedKey");
-        private static readonly AccessTools.FieldRef<InputActionManager, Vector3> LastMousePosition =
-            AccessTools.FieldRefAccess<InputActionManager, Vector3>("lastMousePosition");
+            (Action<ItemMouseDragHandler, Vector3>)AccessTools.Method(typeof(ItemMouseDragHandler), "Drag").CreateDelegate(typeof(Action<ItemMouseDragHandler, Vector3>));
+        private static readonly FieldInfo ReleaseKey =
+            AccessTools.Field(typeof(ItemMouseDragHandler), "lastMouseClickedKey");
+        private static readonly FieldInfo LastMousePosition =
+            AccessTools.Field(typeof(InputActionManager), "lastMousePosition");
         private static int depth;
         private static SlotMarker preview;
         private static GameItemElement visualItem;
@@ -55,12 +55,12 @@ namespace RightClickClose
 
         internal static void RefreshBeforeRelease(ItemMouseDragHandler handler, ISet<KeyCode> keys)
         {
-            if (Enabled && handler.IsDraggingItem && keys.Contains(ReleaseKey(handler)) &&
+            if (Enabled && handler.IsDraggingItem && keys.Contains((KeyCode)ReleaseKey.GetValue(handler)) &&
                 handler.GetCurrentItem() is GameItemElement item && !item.IsDestroyed())
             {
                 // Release runs before the native mouse-move event, so include this frame's movement.
                 var manager = InputActionManager.current;
-                Drag(handler, manager != null ? Input.mousePosition - LastMousePosition(manager) : Vector3.zero);
+                Drag(handler, manager != null ? Input.mousePosition - (Vector3)LastMousePosition.GetValue(manager) : Vector3.zero);
             }
         }
 

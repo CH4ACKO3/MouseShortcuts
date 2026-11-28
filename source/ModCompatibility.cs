@@ -43,21 +43,20 @@ namespace RightClickClose
                 if (mod.Manifest.ID == "lenchiiii.easier-item-dragging")
                 {
                     var type = mod.Assembly.GetType("EasierItemDragging.Swap", true);
-                    Patch(RequireMethod(type, "MayRemove", typeof(bool), typeof(GameItem)), nameof(RespectPinnedSwap), false);
+                    Patch(RequireMethod(AccessTools.DeclaredMethod(type, "MayRemove", new[] { typeof(GameItem) }), typeof(bool)), nameof(RespectPinnedSwap), false);
                 }
                 else if (mod.Manifest.ID == "kale.quicktrade")
                 {
                     var type = mod.Assembly.GetType("QuickTrade.QuickTradeMod", true);
-                    var candidate = type.GetNestedType("Candidate", BindingFlags.NonPublic);
-                    if (candidate == null) throw new MissingMemberException(type.FullName, "Candidate");
+                    var candidate = mod.Assembly.GetType("QuickTrade.QuickTradeMod+Candidate", true);
                     var list = typeof(List<>).MakeGenericType(candidate);
-                    candidateItem = RequireField(candidate, "Item", typeof(GameItem), false);
-                    updateStockCounts = RequireMethod(type, "UpdateCandidateStockCounts", typeof(void), list);
-                    Patch(RequireMethod(type, "CollectCandidates", list, typeof(StoreClient), typeof(GameInventory),
-                        typeof(List<GameInventory>), typeof(HashSet<object>)), nameof(FilterRestock), false);
-                    restockKey = RequireField(type, "_restockKey", typeof(ConfigEntry<KeyCode>), true);
-                    bindingRestock = RequireField(type, "_bindingRestockHotkey", typeof(bool), false);
-                    Patch(RequireMethod(type, "HandleRestockHotkey", typeof(void)), nameof(RestockHotkey), true);
+                    candidateItem = RequireField(AccessTools.DeclaredField(candidate, "Item"), typeof(GameItem), false);
+                    updateStockCounts = RequireMethod(AccessTools.DeclaredMethod(type, "UpdateCandidateStockCounts", new[] { list }), typeof(void));
+                    Patch(RequireMethod(AccessTools.DeclaredMethod(type, "CollectCandidates", new[] { typeof(StoreClient), typeof(GameInventory),
+                        typeof(List<GameInventory>), typeof(HashSet<object>) }), list), nameof(FilterRestock), false);
+                    restockKey = RequireField(AccessTools.DeclaredField(type, "_restockKey"), typeof(ConfigEntry<KeyCode>), true);
+                    bindingRestock = RequireField(AccessTools.DeclaredField(type, "_bindingRestockHotkey"), typeof(bool), false);
+                    Patch(RequireMethod(AccessTools.DeclaredMethod(type, "HandleRestockHotkey", Type.EmptyTypes), typeof(void)), nameof(RestockHotkey), true);
                 }
             }
             catch (Exception e)
@@ -66,18 +65,16 @@ namespace RightClickClose
             }
         }
 
-        private static MethodInfo RequireMethod(Type type, string name, Type result, params Type[] args)
+        private static MethodInfo RequireMethod(MethodInfo method, Type result)
         {
-            var method = AccessTools.DeclaredMethod(type, name, args);
-            if (method == null || method.ReturnType != result) throw new MissingMethodException(type.FullName, name);
+            if (method == null || method.ReturnType != result) throw new MissingMethodException("Unexpected compatibility method: " + method);
             return method;
         }
 
-        private static FieldInfo RequireField(Type type, string name, Type value, bool isStatic)
+        private static FieldInfo RequireField(FieldInfo field, Type value, bool isStatic)
         {
-            var field = AccessTools.DeclaredField(type, name);
             if (field == null || field.FieldType != value || field.IsStatic != isStatic)
-                throw new MissingFieldException(type.FullName, name);
+                throw new MissingFieldException("Unexpected compatibility field: " + field);
             return field;
         }
 

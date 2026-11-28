@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
@@ -7,12 +8,12 @@ namespace RightClickClose
 {
     internal static class ItemShortcuts
     {
-        private static readonly AccessTools.FieldRef<ItemMultiSelectHandler, List<GameItemElement>> SelectedItems =
-            AccessTools.FieldRefAccess<ItemMultiSelectHandler, List<GameItemElement>>("selectedItems");
+        private static readonly FieldInfo SelectedItems =
+            AccessTools.Field(typeof(ItemMultiSelectHandler), "selectedItems");
         private static readonly Action<ItemMultiSelectHandler> PruneSelection =
-            AccessTools.MethodDelegate<Action<ItemMultiSelectHandler>>(AccessTools.Method(typeof(ItemMultiSelectHandler), "PruneSelection"));
+            (Action<ItemMultiSelectHandler>)AccessTools.Method(typeof(ItemMultiSelectHandler), "PruneSelection").CreateDelegate(typeof(Action<ItemMultiSelectHandler>));
         private static readonly Action<ItemMultiSelectHandler> RefreshSelection =
-            AccessTools.MethodDelegate<Action<ItemMultiSelectHandler>>(AccessTools.Method(typeof(ItemMultiSelectHandler), "RefreshSelectionHighlight"));
+            (Action<ItemMultiSelectHandler>)AccessTools.Method(typeof(ItemMultiSelectHandler), "RefreshSelectionHighlight").CreateDelegate(typeof(Action<ItemMultiSelectHandler>));
 
         internal static bool Handle(Transform hit)
         {
@@ -96,7 +97,7 @@ namespace RightClickClose
                 !selection.IsGroupDragging && !Input.GetKey(selection.key))
             {
                 PruneSelection(selection);
-                var selected = SelectedItems(selection);
+                var selected = (List<GameItemElement>)SelectedItems.GetValue(selection);
                 if (item != null ? selected.Contains(item) : selected.Exists(target => IsLive(target) && target.parentInventory == inventory))
                 {
                     // Transfers can merge/destroy items and change the native selection during callbacks.
