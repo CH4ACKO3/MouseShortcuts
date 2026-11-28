@@ -28,7 +28,7 @@
 
 ## CI 配置
 
-仓库 Secret `BUILD_REFERENCES_KEY` 是随机生成的 32 字节 Base64 密钥，解密 `.ci/references.bin`。依赖包包含项目引用的 10 个游戏程序集，源自 Steam build `26337366`。工作流由 `main` 提交、版本标签或手动操作触发。
+仓库 Secret `BUILD_REFERENCES_KEY` 是随机生成的 32 字节 Base64 密钥，解密 `.ci/references.bin`。依赖包包含项目引用的 10 个游戏程序集，源自 Steam build `26772488`。工作流由 `main` 提交、版本标签或手动操作触发。
 
 游戏更新后，用新的游戏目录执行 `Tools/References.ps1 -Mode Seal -ManagedDir '游戏/Probably Stolen_Data/Managed'`，通过环境变量提供 `BUILD_REFERENCES_KEY`；如需更换密钥，必须同时更新 GitHub Secret 和加密依赖包。提交加密文件前重新解密并构建一次，更新这里记录的游戏版本。
 
