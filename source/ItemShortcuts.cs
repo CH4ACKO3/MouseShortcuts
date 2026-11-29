@@ -15,7 +15,7 @@ namespace RightClickClose
         private static readonly Action<ItemMultiSelectHandler> RefreshSelection =
             (Action<ItemMultiSelectHandler>)AccessTools.Method(typeof(ItemMultiSelectHandler), "RefreshSelectionHighlight").CreateDelegate(typeof(Action<ItemMultiSelectHandler>));
 
-        internal static bool Handle(Transform hit)
+        internal static bool Handle(Transform hit, bool newScrollGesture)
         {
             var store = StoreUIManager.Instance;
             var entry = EmporiumEntry.Instance;
@@ -48,7 +48,7 @@ namespace RightClickClose
                 if (!forward && !Shortcuts.Match(Shortcuts.ItemBack, out gesture)) return item != null;
             }
             // Trade only the hovered stack, even when it belongs to a multi-selection.
-            if (!pin && (forward ? TrySell(item) : TryPurchase(item)))
+            if (!pin && (forward ? TrySell(item, !gesture.Wheel || newScrollGesture) : TryPurchase(item)))
             {
                 gesture.Consume();
                 return true;
@@ -99,6 +99,7 @@ namespace RightClickClose
 
         internal static bool TryPurchase(GameItemElement item)
         {
+            if (Shortcuts.CounterPurchase?.Value != true) return false;
             var player = PlayerStore.Instance;
             var client = player?.currentClientInstance?.GetClientBlueprint();
             var ui = NegociationUIManager.Instance;
@@ -118,8 +119,9 @@ namespace RightClickClose
             return true;
         }
 
-        internal static bool TrySell(GameItemElement item)
+        internal static bool TrySell(GameItemElement item, bool confirm)
         {
+            if (Shortcuts.CounterSell?.Value != true) return false;
             var client = PlayerStore.Instance?.currentClientInstance?.GetClientBlueprint();
             var ui = NegociationUIManager.Instance;
             if (item == null || client == null || ui == null || ItemRoutes.Merchant != null || ItemRoutes.IsOutside ||
@@ -127,7 +129,8 @@ namespace RightClickClose
                 item.IsTag(GameCharacterItem.TAG_NOT_PURCHASED) ||
                 (client.clientIntent != StoreClient.ClientIntent.BUY && client.clientIntent != StoreClient.ClientIntent.SELLNBUY))
                 return false;
-            if (!IsLive(item) || NegociationUIManager.IsTradeLocked() || client.isBusinessComplete || ItemPinHelper.IsPinned(item))
+            // A scroll burst that moved an item onto the counter must not also sell it.
+            if (!confirm || !IsLive(item) || NegociationUIManager.IsTradeLocked() || client.isBusinessComplete || ItemPinHelper.IsPinned(item))
                 return true;
             ui.UpdateUI(item);
             ui.OpenUI();

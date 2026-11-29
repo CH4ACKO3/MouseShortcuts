@@ -15,6 +15,7 @@ Organize items, serve customers, and manage windows using just your mouse. Trade
 - Middle-click to pin or unpin an item.
 - Box-select multiple items to move them together with the scroll wheel, or pin and unpin the group with a middle-click.
 - Automatically try rotating a dragged item when it won't fit.
+- Scroll-up selling and scroll-down purchasing at the counter have separate toggles, both off by default. Enable them under Items in the mod settings to trade only the hovered stack; when off, existing movement routes remain active. With selling enabled, pause scrolling for 0.3 seconds after moving an item onto the counter, then scroll up again to sell.
 
 ## Customers and shop operations
 

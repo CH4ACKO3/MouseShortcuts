@@ -8,7 +8,7 @@ namespace RightClickClose
     {
         internal static ConfigEntry<string> ItemForward, ItemBack, Pin, CustomerNext, CustomerTrade, Dismiss, Open, Call, Close, CloseWindow;
         internal static ConfigEntry<string> SkipAnimation, SkipCustomerAnimation, PanelScroll;
-        internal static ConfigEntry<bool> PreferContainer, AutoRotate, ForceDialogue;
+        internal static ConfigEntry<bool> PreferContainer, AutoRotate, ForceDialogue, CounterSell, CounterPurchase;
         internal static ConfigEntry<float> DismissInterval;
         internal static readonly HashSet<KeyCode> ConsumedKeys = new HashSet<KeyCode>();
 
@@ -17,6 +17,10 @@ namespace RightClickClose
             var config = ModConfig.For("ch4acko3_right_click_close");
             ItemForward = Define(config, "item_forward", "WheelUp", "物品", "物品上方向快捷键");
             ItemBack = Define(config, "item_back", "WheelDown", "物品", "物品下方向快捷键");
+            CounterSell = config.Define("counter_sell", false, "物品", () => "柜台上方向直接出售（默认关闭）",
+                () => "使用物品上方向快捷键出售柜台上鼠标指向的整叠；滚轮须停顿 0.3 秒后再次滚动才能确认。关闭时按原有路线移动。");
+            CounterPurchase = config.Define("counter_purchase", false, "物品", () => "柜台下方向直接收购（默认关闭）",
+                () => "使用物品下方向快捷键收购已移到内侧柜台、鼠标指向的整叠。关闭时只选择和移动物品，通过原版交易操作确认收购。");
             Pin = Define(config, "pin", "Mouse2", "物品", "固定／取消固定");
             PanelScroll = Define(config, "panel_scroll", "Alt+WheelUp,Alt+WheelDown", "物品", "临时使用原版面板滚动");
             CustomerNext = Define(config, "customer_next", "Mouse1,WheelDown", "顾客与营业窗口", "推进对话／打开交易界面（不成交）");

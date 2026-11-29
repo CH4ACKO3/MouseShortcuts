@@ -14,7 +14,7 @@ namespace RightClickClose
         {
             Enabled = true;
             ModCompatibility.Enable();
-            Debug.Log("[RightClickClose] Mouse shortcuts enabled v1.6.19");
+            Debug.Log("[RightClickClose] Mouse shortcuts enabled v1.6.20");
         }
         public void OnDisable()
         {
@@ -71,7 +71,7 @@ namespace RightClickClose
             EventSystem.current.RaycastAll(pointer, Hits);
             // Never search through an unrelated foreground UI to close a window behind it.
             var hit = Hits.Count > 0 && Hits[0].gameObject != null ? Hits[0].gameObject.transform : null;
-            if (!ItemShortcuts.Handle(hit) && !ShopShortcuts.Handle(hit, newScrollGesture) &&
+            if (!ItemShortcuts.Handle(hit, newScrollGesture) && !ShopShortcuts.Handle(hit, newScrollGesture) &&
                 Shortcuts.Match(Shortcuts.CloseWindow, out var close) && CloseTarget(hit))
             {
                 close.Consume();
