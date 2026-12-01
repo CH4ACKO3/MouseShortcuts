@@ -11,7 +11,7 @@ namespace RightClickClose
 
         internal static bool Live(GameItem item) => item is GameItemElement element && !element.IsDestroyed();
 
-        private static GameItem Container(GameItem item)
+        internal static GameItem Container(GameItem item)
         {
             if (item.IsTag("LIQUID_CONTAINER_TAG")) return item;
             if (!item.IsGameItemType("MACHINE") || !(item.contentWindow?.child is MachineryPanelRow row)) return null;
@@ -101,6 +101,8 @@ namespace RightClickClose
     {
         private static void Postfix(GameItem __instance, GameItem item, ref bool __result)
         {
+            if (__result && LiquidGroupDrag.IsSelected(item) && LiquidGroupDrag.TryPlan(__instance, out _, out _))
+                __result = false;
             if (__result && ItemMouseDragHandler.current?.IsDraggingItem == true &&
                 ItemMouseDragHandler.current.GetCurrentItem() == item &&
                 LiquidShortcuts.Plan(item, __instance, out _, out _, out _)) __result = false;
@@ -112,6 +114,12 @@ namespace RightClickClose
     {
         private static void Postfix(GameItem __instance, GameItem targetItem, ref bool __result)
         {
+            if (LiquidGroupDrag.IsSelected(__instance))
+            {
+                if (LiquidGroupDrag.TryPlan(targetItem, out var container, out bool pour))
+                    __result = LiquidGroupDrag.PlanTransfer(__instance, targetItem, container, pour, out _, out _);
+                return;
+            }
             if (!__result && ItemMouseDragHandler.current?.IsDraggingItem == true &&
                 ItemMouseDragHandler.current.GetCurrentItem() == __instance)
                 __result = LiquidShortcuts.Plan(__instance, targetItem, out _, out _, out _);
@@ -123,6 +131,12 @@ namespace RightClickClose
     {
         private static void Postfix(GameItem __instance, GameItem targetItem, ref bool __result)
         {
+            if (LiquidGroupDrag.IsSelected(__instance))
+            {
+                if (LiquidGroupDrag.TryPlan(targetItem, out var container, out bool pour))
+                    __result = LiquidGroupDrag.PlanTransfer(__instance, targetItem, container, pour, out _, out _);
+                return;
+            }
             if (!__result && ItemMouseDragHandler.current?.IsDraggingItem == true &&
                 ItemMouseDragHandler.current.GetCurrentItem() == __instance)
                 __result = LiquidShortcuts.Plan(__instance, targetItem, out _, out _, out _);
