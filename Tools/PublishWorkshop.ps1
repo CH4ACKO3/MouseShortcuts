@@ -64,23 +64,15 @@ try {
         if ($LASTEXITCODE -ne 0 -or ($output -join "`n") -notmatch 'Waiting for user info\.\.\.\s*OK') {
             throw 'Steam cached login failed. Refresh STEAM_CONFIG_VDF_BASE64 from an authenticated SteamCMD session; raw login output withheld.'
         }
-        if ($CheckOnly) { Write-Host 'Steam cached login accepted; no Workshop upload.'; return }
-        $output = & "$steam/steamcmd.exe" '+@ShutdownOnFailedCommand' '1' '+@NoPromptForPassword' '1' '+login' $env:STEAM_USERNAME '+workshop_build_item' $vdfPath '+quit' 2>&1
-        $code = $LASTEXITCODE
-        if ($CreatePrivate -and (Get-Content $vdfPath -Raw) -match '"publishedfileid"\s+"([1-9][0-9]+)"') {
-            Set-Content "$root/created-workshop-id.txt" $Matches[1] -NoNewline
-            Write-Host "Created private Workshop item: $($Matches[1]). Record this ID before retrying."
-        }
-        if ($code -ne 0) { throw "Workshop upload exited with code $code; inspect created-workshop-id.txt before any bootstrap retry." }
-        $id = if ($CreatePrivate) { (Get-Content "$root/created-workshop-id.txt" -Raw).Trim() } else { $w.publishedfileid }
+        $id = $w.publishedfileid
         $output = & "$steam/steamcmd.exe" '+@ShutdownOnFailedCommand' '1' '+@NoPromptForPassword' '1' '+login' $env:STEAM_USERNAME '+workshop_download_item' $w.appid $id 'validate' '+quit' 2>&1
         if ($LASTEXITCODE) { throw 'Post-upload Workshop download failed.' }
         $download = "$steam/steamapps/workshop/content/$($w.appid)/$id"
         if (@(Get-ChildItem $download -File -Recurse).Count -ne $m.files.Count) { throw 'Downloaded Workshop file count mismatch.' }
         foreach ($file in $m.files) {
-            if ((Get-FileHash -LiteralPath "$download/$($file.path)").Hash -cne $file.sha256) { throw "Downloaded Workshop checksum mismatch: $($file.path)" }
+            if ((Get-FileHash -LiteralPath "$download/$($file.path)").Hash -cne $file.sha256) { throw "Downloaded Workshop checksum mismatch: $($file.path); actual=$((Get-FileHash -LiteralPath "$download/$($file.path)").Hash); expected=$($file.sha256); version=$(([xml](Get-Content "$download/manifest.xml" -Raw)).Mod.ModVersion)" }
         }
-        Write-Host "Workshop $id uploaded and downloaded files verified."
+        Write-Host "Workshop $id independently downloaded; all files verified."
     } finally { Pop-Location }
 } finally {
     if (Test-Path "$steam/config/config.vdf") { Save-SteamSession $steam }
